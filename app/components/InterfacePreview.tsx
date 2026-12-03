@@ -31,7 +31,7 @@ export default function InterfacePreview({ kind = "overview" }: { kind?: Preview
         )}
         <div className="app-main">
           <div className="app-title"><div><span className="app-overline">{kind === "retention" ? "DATA LIFECYCLE" : "WORKSPACE"}</span><strong>{labels[kind]}</strong></div><Search size={15} /></div>
-          {kind === "automation" ? <AutomationCanvas /> : kind === "retention" ? <RetentionPanel /> : <OperationsPanel overview={kind === "overview"} />}
+          {kind === "automation" ? <AutomationCanvas /> : kind === "retention" ? <RetentionPanel /> : kind === "overview" ? <WorkspaceDemo /> : <OperationsPanel />}
         </div>
       </div>
       <p className="concept-caption"><span />Concept interface · Illustrative example</p>
@@ -39,9 +39,30 @@ export default function InterfacePreview({ kind = "overview" }: { kind?: Preview
   );
 }
 
-function OperationsPanel({ overview }: { overview: boolean }) {
+function WorkspaceDemo() {
   return <>
-    <div className="app-tabs"><span className="selected">Overview</span><span>Workflows</span><span>Reporting</span></div>
+    <div className="app-tabs demo-tabs"><span className="selected">Overview</span><span>Workflows</span><span>Reporting</span></div>
+    <div className="demo-views">
+      <div className="demo-overview"><OperationsPanel overview /></div>
+      <div className="demo-workflow">
+        <div className="pipeline-heading"><strong>Workflow execution</strong></div>
+        <AutomationCanvas />
+      </div>
+      <div className="demo-reporting">
+        <div className="pipeline-heading"><strong>Delivery status</strong></div>
+        <div className="demo-report">
+          <div><span>Requirements</span><i><b /></i><Check size={14} /></div>
+          <div><span>Solution design</span><i><b /></i><Check size={14} /></div>
+          <div><span>Stakeholder review</span><i><b /></i><Check size={14} /></div>
+        </div>
+      </div>
+    </div>
+  </>;
+}
+
+function OperationsPanel({ overview = false }: { overview?: boolean }) {
+  return <>
+    {!overview && <div className="app-tabs"><span className="selected">Overview</span><span>Workflows</span><span>Reporting</span></div>}
     {overview && <div className="workspace-modules">
       <div><Users size={15} /><span>Customer workspace</span><strong>Connected CRM</strong></div>
       <div><GitBranch size={15} /><span>Business processes</span><strong>Structured workflows</strong></div>

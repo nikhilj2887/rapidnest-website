@@ -6,7 +6,10 @@ const source = ts.transpileModule(fs.readFileSync('app/data/services.ts', 'utf8'
 const sandbox = {exports:{}};
 new Function('exports', source)(sandbox.exports);
 const {services} = sandbox.exports;
-const routes = ['/', '/work', ...services.map(s=>`/services/${s.slug}`)];
+const caseModule = {exports:{}};
+new Function('exports', ts.transpileModule(fs.readFileSync('app/data/case-studies.ts', 'utf8'), {compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText)(caseModule.exports);
+const approved = caseModule.exports.getApprovedCaseStudies();
+const routes = ['/', '/work', ...services.map(s=>`/services/${s.slug}`), ...approved.map(study=>`/work/${study.slug}`)];
 const pageMetadata=[];
 for (const route of routes) {
   const response = await fetch(base+route);
@@ -46,6 +49,13 @@ for (const route of routes) {
     assert.ok(html.includes('How we approach the work'));
     assert.ok(!html.includes('guide our delivery approach with clear review points'));
   }
+  if(route.startsWith('/work/')) {
+    const study = approved.find(entry => route === '/work/' + entry.slug);
+    assert.ok(html.includes('aria-label="Breadcrumb"'));
+    assert.ok(html.includes('Related solutions'));
+    assert.ok(html.includes(study.deliveryStatus === 'in-progress' ? 'Confirmed scope' : 'Delivered features'));
+    if(study.deliveryStatus === 'in-progress') assert.ok(!html.includes('Delivered features') && html.includes('Expected business value'));
+  }
   console.log(`PASS ${route}: HTTP 200, heading, canonical, navigation and social metadata`);
 }
 assert.equal(new Set(pageMetadata.map(page=>page.title)).size,routes.length,'Unique page titles');
@@ -60,6 +70,6 @@ for(const route of routes) assert.ok(sitemap.includes(`https://www.therapidnest.
 assert.ok(!sitemap.includes('/work/unapproved-story'));
 assert.ok((await (await fetch(base+'/robots.txt')).text()).includes('https://www.therapidnest.com/sitemap.xml'));
 console.log('PASS sitemap and robots');
-for (const url of ['/Rapidnest.png','/founder.png','/_next/image?url=%2FRapidnest.png&w=96&q=75','/_next/image?url=%2Ffounder.png&w=640&q=75']) {
+for (const url of ['/Rapidnest.png','/founder.png','/clients/pec-components.png','/_next/image?url=%2FRapidnest.png&w=96&q=75','/_next/image?url=%2Ffounder.png&w=640&q=75']) {
  const response=await fetch(base+url); assert.equal(response.status,200,url); assert.ok(response.headers.get('content-type').startsWith('image/')); console.log(`PASS asset ${url}`);
 }

@@ -10,19 +10,29 @@ export default function MotionEnhancements() {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
     if (!window.IntersectionObserver) return;
     const elements = Array.from(document.querySelectorAll<HTMLElement>(
-      ".hero-system-panel, .section-heading, .service-grid, .solution-card, .values-list, .process, .technology-category, .founder-portrait, .founder-copy, .contact-form, .logo-grid, .partnership-grid, .detail-hero h1"
+      ".section-heading, .portfolio-card, .service-card, .solution-card, .value-row, .process > li, .technology-category, .founder-portrait, .founder-copy, #about .two > div, #contact .two > div, .contact-form, .partnership-card, .detail-hero h1"
     ));
     let observer: IntersectionObserver | undefined;
+    const regions = document.querySelectorAll<HTMLElement>("[data-motion-region]");
     const clear = () => {
       observer?.disconnect();
+      regionObserver.disconnect();
+      regions.forEach(region => delete region.dataset.motionVisible);
       elements.forEach(element => {
         element.classList.remove("reveal-enter");
         element.style.removeProperty("--reveal-delay");
       });
     };
+    const regionObserver = new IntersectionObserver(entries => {
+      entries.forEach(({ target, isIntersecting }) => {
+        (target as HTMLElement).dataset.motionVisible = String(isIntersecting);
+      });
+    });
+
     const start = () => {
       clear();
       if (preference.matches) return;
+      regions.forEach(region => regionObserver.observe(region));
       observer = new IntersectionObserver(entries => {
         entries.forEach(entry => {
           if (!entry.isIntersecting) return;
@@ -31,16 +41,23 @@ export default function MotionEnhancements() {
           observer?.unobserve(element);
         });
       }, { threshold: 0.08 });
-      let groupIndex = 0;
+      const groups = new Map<Element, number>();
       elements.forEach(element => {
-        const delay = element.classList.contains("hero-system-panel") ? 0 : (groupIndex++ % 3) * 80;
-        element.style.setProperty("--reveal-delay", `${delay}ms`);
+        const parent = element.parentElement;
+        if (parent) {
+          const index = groups.get(parent) ?? 0;
+          element.style.setProperty("--reveal-delay", `calc(${index % 3} * var(--motion-stagger))`);
+          groups.set(parent, index + 1);
+        }
         observer?.observe(element);
       });
     };
     start();
     preference.addEventListener("change", start);
-    return () => { clear(); preference.removeEventListener("change", start); };
+    return () => {
+      clear();
+      preference.removeEventListener("change", start);
+    };
   }, [pathname]);
   return null;
 }

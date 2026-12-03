@@ -4,7 +4,7 @@ import InterfacePreview from "./InterfacePreview";
 
 export default function Hero() {
   return (
-    <section className="hero hero-connected">
+    <section className="hero hero-connected" data-motion-region>
       <div className="hero-grid-texture" aria-hidden="true" />
       <div className="container hero-grid">
         <div className="hero-copy">

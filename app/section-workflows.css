@@ -1,0 +1,313 @@
+.services-section .service-1 { display: flex; flex-direction: column; }
+.services-section .service-1 .service-copy { flex: 1; height: auto; }
+.flow-check, .flow-transfer, .delivery-packet,
+#methodology .milestone-check { position: absolute; pointer-events: none; opacity: 0; }
+
+@property --flow-position {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --flow-visibility {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+@property --delivery-position {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --delivery-visibility {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-flow][data-motion-visible] {
+    --flow-ink: #943b19;
+    --flow-line: #be4b23;
+    --flow-tint: #f9e4d7;
+    animation: var(--flow-sequence) var(--flow-duration) linear infinite;
+    animation-play-state: var(--motion-state);
+  }
+  [data-flow="operations"] { --flow-sequence: transfer-record; --flow-duration: 9s; }
+  [data-flow="retention"] { --flow-sequence: validate-policy; --flow-duration: 11s; }
+  [data-flow="automation"] { --flow-sequence: process-document; --flow-duration: 10s; }
+  .solution-flow[data-flow="retention"] { --flow-tint: #e5f2ef; --flow-ink: #205d54; }
+  .solution-flow[data-flow="automation"] { --flow-tint: #ede6f8; --flow-ink: #544176; }
+
+  [data-flow][data-motion-visible] :is(.pipeline-column, .policy-flow > span),
+  .solution-flow[data-motion-visible] li,
+  .ai-path[data-motion-visible] > :is(span, svg) {
+    --flow-step: 0;
+    --flow-distance: calc(var(--flow-position) - var(--flow-step));
+    --flow-active: calc(clamp(0, 1 - max(var(--flow-distance), -1 * var(--flow-distance)) * 1.65, 1) * var(--flow-visibility));
+    --flow-arrived: calc(clamp(0, (var(--flow-distance) + .04) * 11, 1) * var(--flow-visibility));
+  }
+  [data-flow][data-motion-visible] :is(.pipeline-column:nth-child(2), .policy-flow > span:nth-of-type(2)),
+  .solution-flow[data-motion-visible] li:nth-child(2),
+  .ai-path[data-motion-visible] > svg { --flow-step: 1; }
+  [data-flow][data-motion-visible] :is(.pipeline-column:nth-child(3), .policy-flow > span:nth-of-type(3)),
+  .solution-flow[data-motion-visible] li:nth-child(3),
+  .ai-path[data-motion-visible] > span:last-child { --flow-step: 2; }
+
+  /* The operations illustration follows a record along the existing pipeline. */
+  .service-preview[data-flow="operations"][data-motion-visible] .pipeline-board {
+    --packet-opacity: calc(clamp(0, (2.05 - var(--flow-position)) * 6, 1) * var(--flow-visibility));
+  }
+  .service-preview[data-flow="operations"][data-motion-visible] .pipeline-column {
+    background: color-mix(in srgb, #f9e4d7 calc(var(--flow-active) * 100%), #f0f3f8);
+    box-shadow: inset 0 0 0 2px rgb(190 75 35 / var(--flow-active));
+  }
+  .service-preview[data-flow="operations"][data-motion-visible] .pipeline-board::before,
+  .service-preview[data-flow="operations"][data-motion-visible] .pipeline-board::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    z-index: 1;
+  }
+  .service-preview[data-flow="operations"][data-motion-visible] .pipeline-board::before {
+    inset: auto 16% 4px;
+    height: 2px;
+    background: #c8a58f;
+  }
+  .service-preview[data-flow="operations"][data-motion-visible] .pipeline-board::after {
+    left: calc(16% + var(--flow-position) * 34%);
+    bottom: 1px;
+    width: 10px;
+    height: 8px;
+    border-radius: 3px;
+    translate: -50% 0;
+    background: var(--flow-line);
+    box-shadow: 0 0 0 2px #fff8f2;
+    opacity: var(--packet-opacity);
+  }
+  @container (max-width: 440px) {
+    .service-preview[data-flow="operations"][data-motion-visible] .pipeline-board::before {
+      inset: 16% auto 16% 2px;
+      width: 2px;
+      height: auto;
+    }
+    .service-preview[data-flow="operations"][data-motion-visible] .pipeline-board::after {
+      left: 3px;
+      top: calc(16% + var(--flow-position) * 34%);
+      bottom: auto;
+      width: 8px;
+      height: 10px;
+      translate: -50% -50%;
+    }
+  }
+
+  /* Governance shows catalogue intake, policy validation and approval. */
+  .service-preview[data-flow="retention"][data-motion-visible] .policy-flow {
+    position: relative;
+    --approval: calc(clamp(0, (var(--flow-position) - 1.92) * 14, 1) * var(--flow-visibility));
+  }
+  .service-preview[data-flow="retention"][data-motion-visible] .policy-flow::after {
+    content: "";
+    position: absolute;
+    inset: 8px auto auto calc(12% + var(--flow-position) * 38%);
+    width: 9px;
+    height: 5px;
+    translate: -50% 0;
+    border-radius: 4px;
+    background: var(--flow-line);
+    opacity: var(--flow-visibility);
+  }
+  .service-preview[data-flow="retention"][data-motion-visible] .policy-flow > span {
+    color: #365564;
+    background: color-mix(in srgb, #f9e4d7 calc(var(--flow-active) * 100%), #f3f6fa);
+    border-color: color-mix(in srgb, #ba5429 calc(var(--flow-active) * 100%), #e6ebf2);
+  }
+  .service-preview[data-flow="retention"][data-motion-visible] .policy-flow > span:last-child {
+    background: color-mix(in srgb, #d8efe7 calc(var(--approval) * 100%), #f3f6fa);
+    border-color: color-mix(in srgb, #398269 calc(var(--approval) * 100%), #e6ebf2);
+  }
+  .service-preview[data-flow="retention"][data-motion-visible] .retention-row:nth-child(2) .status-pill {
+    box-shadow: 0 0 0 2px rgb(190 75 35 / clamp(0, var(--flow-position) - .35, 1));
+    background: color-mix(in srgb, #d8efe7 calc(clamp(0, (var(--flow-position) - 1.6) * 3, 1) * var(--flow-visibility) * 100%), #faf0df);
+  }
+
+  /* The AI illustration routes intake through processing to a human handoff. */
+  .ai-path[data-motion-visible] i { --segment: clamp(0, var(--flow-position), 1); }
+  .ai-path[data-motion-visible] i:nth-of-type(2) { --segment: clamp(0, (var(--flow-position) - 1.08) / .92, 1); }
+  .ai-path[data-motion-visible] i::before,
+  .ai-path[data-motion-visible] i::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    background: var(--flow-line);
+    opacity: var(--flow-visibility);
+  }
+  .ai-path[data-motion-visible] i::before {
+    inset: -1px 0;
+    transform-origin: left;
+    scale: var(--segment) 1;
+  }
+  .ai-path[data-motion-visible] i::after {
+    left: calc(var(--segment) * (100% - 7px));
+    top: -3px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    opacity: calc(clamp(0, 1 - max(.1 - var(--segment), var(--segment) - .9) * 10, 1) * var(--flow-visibility));
+  }
+  .ai-path[data-motion-visible] > svg { color: color-mix(in srgb, #a33a16 calc(var(--flow-active) * 100%), #78698c); }
+  .ai-path[data-motion-visible] > span {
+    color: #59486c;
+    box-shadow: inset 0 0 0 2px rgb(190 75 35 / var(--flow-active));
+  }
+  .ai-path[data-motion-visible] > span:last-child {
+    background: color-mix(in srgb, #d8efe7 calc(var(--flow-arrived) * 100%), white);
+    box-shadow: inset 0 0 0 2px rgb(57 130 105 / var(--flow-arrived));
+  }
+
+  .solution-flow[data-motion-visible] li {
+    --flow-segment: clamp(0, var(--flow-distance), 1);
+    border-radius: 8px;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--flow-tint) calc(var(--flow-active) * 100%), transparent), transparent 94%);
+  }
+  .solution-flow[data-motion-visible] .flow-node {
+    outline: 2px solid color-mix(in srgb, var(--flow-ink) calc(var(--flow-active) * 62%), transparent);
+    outline-offset: -1px;
+  }
+  .solution-flow[data-motion-visible] .flow-check {
+    inset: -4px -4px auto auto;
+    z-index: 1;
+    border-radius: 50%;
+    color: white;
+    background: #28705d;
+    opacity: calc(clamp(0, (var(--flow-distance) - .05) * 8, 1) * var(--flow-visibility));
+  }
+  .solution-flow[data-motion-visible] li:last-child .flow-check { opacity: var(--flow-arrived); }
+  .solution-flow[data-motion-visible] .flow-transfer {
+    inset: 38px auto -9px 14px;
+    width: 4px;
+    opacity: var(--flow-visibility);
+  }
+  .flow-transfer::before, .flow-transfer::after {
+    content: "";
+    position: absolute;
+    background: var(--flow-line);
+  }
+  .flow-transfer::before { inset: 0; scale: 1 var(--flow-segment); transform-origin: top; }
+  .flow-transfer::after {
+    top: calc(var(--flow-segment) * (100% - 7px));
+    left: -2px;
+    width: 8px;
+    height: 7px;
+    border-radius: 3px;
+    opacity: clamp(0, min(var(--flow-segment), 1 - var(--flow-segment)) * 8, 1);
+  }
+  .solution-flow[data-flow="automation"][data-motion-visible] li:nth-child(2) .flow-node::after {
+    content: "";
+    position: absolute;
+    inset: auto 4px 2px;
+    height: 2px;
+    background: #7658a0;
+    transform-origin: left;
+    scale: var(--flow-segment) 1;
+    opacity: var(--flow-visibility);
+  }
+
+  #methodology .process[data-motion-visible] {
+    --stage-gap: 28px;
+    animation: deliver-progress 13s linear infinite;
+    animation-play-state: var(--motion-state);
+  }
+  #methodology .process[data-motion-visible] li {
+    --milestone: 0;
+    --distance: calc(var(--delivery-position) - var(--milestone));
+    --segment: clamp(0, var(--distance), 1);
+    --active: calc(clamp(0, 1 - max(var(--distance), -1 * var(--distance)) * 1.6, 1) * var(--delivery-visibility));
+    --complete: calc(clamp(0, (var(--distance) - .12) * 7, 1) * var(--delivery-visibility));
+  }
+  #methodology .process[data-motion-visible] li:nth-child(2) { --milestone: 1; }
+  #methodology .process[data-motion-visible] li:nth-child(3) { --milestone: 2; }
+  #methodology .process[data-motion-visible] li:nth-child(4) { --milestone: 3; }
+  #methodology .process[data-motion-visible] li:nth-child(5) { --milestone: 4; --complete: calc(clamp(0, (var(--distance) + .04) * 12, 1) * var(--delivery-visibility)); }
+  #methodology .process[data-motion-visible] li:not(:last-child)::after {
+    content: "";
+    position: absolute;
+    inset: -2px calc(-1 * var(--stage-gap)) auto 0;
+    height: 3px;
+    border-radius: 2px;
+    background: #f48a50;
+    scale: var(--segment) 1;
+    transform-origin: left;
+    opacity: var(--delivery-visibility);
+    pointer-events: none;
+  }
+  #methodology .process[data-motion-visible] .delivery-packet {
+    z-index: 1;
+    top: -5px;
+    left: calc((100% + var(--stage-gap)) * var(--segment));
+    translate: -50% 0;
+    width: 9px;
+    height: 9px;
+    border: 2px solid #223a50;
+    border-radius: 50%;
+    background: #ffb884;
+    opacity: calc(clamp(0, min(var(--segment), 1 - var(--segment)) * 10, 1) * var(--delivery-visibility));
+  }
+  #methodology.dark-section .process[data-motion-visible] li > span {
+    z-index: 2;
+    border-color: color-mix(in srgb, #ffac75 calc(var(--active) * 100%), #65798f);
+    box-shadow: 0 0 0 4px rgb(251 145 82 / calc(var(--active) * .22));
+  }
+  #methodology .process[data-motion-visible] h3 {
+    color: color-mix(in srgb, #ffb887 calc(var(--active) * 100%), white);
+  }
+  #methodology .process[data-motion-visible] .milestone-check { opacity: var(--complete); }
+
+  @media (min-width: 601px) and (max-width: 850px) {
+    #methodology .process[data-motion-visible] { --stage-gap: 27px; }
+    #methodology .process[data-motion-visible] li:nth-child(3) { --stage-gap: 0px; }
+  }
+  @media (max-width: 600px) {
+    #methodology .process[data-motion-visible] li:not(:last-child)::after {
+      inset: 0 auto 0 -2px;
+      width: 3px;
+      height: auto;
+      scale: 1 var(--segment);
+      transform-origin: top;
+    }
+    #methodology .process[data-motion-visible] .delivery-packet {
+      top: calc(100% * var(--segment));
+      left: -1px;
+      translate: -50% -50%;
+    }
+  }
+}
+
+@keyframes transfer-record {
+  0%, 100% { --flow-position: 0; --flow-visibility: 1; }
+  34% { --flow-position: 1; --flow-visibility: 1; }
+  70%, 86% { --flow-position: 2; --flow-visibility: 1; }
+  94% { --flow-position: 2; --flow-visibility: 0; }
+  95% { --flow-position: 0; --flow-visibility: 0; }
+}
+@keyframes validate-policy {
+  0%, 100% { --flow-position: 0; --flow-visibility: 1; }
+  28% { --flow-position: .88; --flow-visibility: 1; }
+  52% { --flow-position: 1.12; --flow-visibility: 1; }
+  75%, 87% { --flow-position: 2; --flow-visibility: 1; }
+  94% { --flow-position: 2; --flow-visibility: 0; }
+  95% { --flow-position: 0; --flow-visibility: 0; }
+}
+@keyframes process-document {
+  0%, 100% { --flow-position: 0; --flow-visibility: 1; }
+  25% { --flow-position: .98; --flow-visibility: 1; }
+  50% { --flow-position: 1.12; --flow-visibility: 1; }
+  72%, 87% { --flow-position: 2; --flow-visibility: 1; }
+  94% { --flow-position: 2; --flow-visibility: 0; }
+  95% { --flow-position: 0; --flow-visibility: 0; }
+}
+@keyframes deliver-progress {
+  0%, 100% { --delivery-position: 0; --delivery-visibility: 1; }
+  77%, 87% { --delivery-position: 4; --delivery-visibility: 1; }
+  95% { --delivery-position: 4; --delivery-visibility: 0; }
+  96% { --delivery-position: 0; --delivery-visibility: 0; }
+}

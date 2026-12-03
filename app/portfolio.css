@@ -1,0 +1,45 @@
+.portfolio-section { background: #f5f8fb; }
+.portfolio-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 28px 0 12px; }
+.portfolio-stats > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 4px; padding: 15px; border: 1px solid #dbe3eb; border-radius: 10px; background: white; }
+.portfolio-stats dt { font-size: 13px; color: #465971; }
+.portfolio-stats dd { margin: 0; color: #a33a16; font-size: 28px; line-height: 1.15; font-weight: 700; }
+.portfolio-markets { display: flex; flex-wrap: wrap; gap: 8px 12px; margin: 0 0 24px; font-size: 14px; }
+.portfolio-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 20px 24px; }
+.portfolio-filters button { display: inline-flex; align-items: center; min-height: 44px; border: 1px solid #c5d1dd; border-radius: 6px; padding: 8px 13px; background: white; color: #17314a; font: inherit; font-size: 13px; font-weight: 600; }
+.portfolio-filters button:hover { border-color: #a33a16; }
+.portfolio-filters button[aria-pressed="true"] { background: #142b42; border-color: #142b42; color: white; }
+.portfolio-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.portfolio-card { display: flex; flex-direction: column; border: 1px solid #dbe3eb; border-radius: 12px; background: white; overflow: hidden; }
+.portfolio-card[hidden] { display: none; }
+.portfolio-card:is(:hover, :focus-within) { border-color: #bf7857; }
+.portfolio-card-body { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 18px; }
+.portfolio-card h3 { font-size: 20px; line-height: 1.3; margin: 0; }
+.portfolio-card-body > p { margin: 0; }
+.portfolio-card-body > .text-link { margin-top: auto; }
+.portfolio-location { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 7px; font-size: 12px; color: #465971; }
+.portfolio-location span { border-inline-start: 1px solid #a8b6c5; padding-inline-start: 7px; }
+.portfolio-status { display: inline-flex; padding: 3px 8px; border-radius: 4px; background: #e4f0ec; color: #285c50; font-size: 12px; font-weight: 600; }
+.portfolio-status[data-status="in-progress"] { background: #fff0df; color: #794015; }
+.portfolio-diagram { display: flex; position: relative; isolation: isolate; justify-content: space-between; align-items: center; padding: 19px 13%; background: #142b42; color: #ffc69f; }
+.portfolio-diagram::before { content: ""; position: absolute; inset: auto 16%; height: 1px; background: #7790a5; z-index: -1; }
+.portfolio-diagram span { display: grid; place-items: center; width: 42px; height: 42px; border: 1px solid #647d94; border-radius: 8px; background: #203a54; }
+.portfolio-card:is(:hover, :focus-within) .portfolio-diagram span { border-color: #ffb887; }
+.portfolio-diagram::after { content: ""; position: absolute; left: 17%; width: 8px; height: 4px; border-radius: 2px; opacity: 0; background: #ffb887; }
+@media (max-width: 1024px) {
+  .portfolio-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .portfolio-grid { grid-template-columns: minmax(0, 1fr); }
+  .portfolio-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .portfolio-card { transition: border-color 200ms ease; }
+  .portfolio-card.reveal-enter:not(:focus-within) { animation-name: portfolio-stat; }
+  .portfolio-section[data-motion-visible="true"] .portfolio-stats dd { animation: portfolio-stat 420ms ease-out both; }
+  .portfolio-stats div:nth-child(2) dd { animation-delay: 50ms; }
+  .portfolio-stats div:nth-child(3) dd { animation-delay: 100ms; }
+  .portfolio-stats div:nth-child(4) dd { animation-delay: 150ms; }
+  .portfolio-card:is(.reveal-enter, :hover, :focus-within) .portfolio-diagram::after { animation: portfolio-transfer 1000ms ease 140ms both; }
+}
+@keyframes portfolio-stat { from { transform: translateY(5px); } to { transform: none; } }
+@keyframes portfolio-transfer { 0% { opacity: 0; left: 17%; } 20%, 80% { opacity: 1; } 100% { opacity: 0; left: 80%; } }

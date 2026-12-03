@@ -13,6 +13,14 @@
 # testing
 /coverage
 
+# Local visual review captures and reports
+/docs/animation-loop-review/
+/docs/animation-review/
+/docs/case-study-detail-review/
+/docs/portfolio-review/
+/docs/section-motion-review/
+/docs/ui-polish-review/
+
 # next.js
 /.next/
 /out/
