@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Cloud, Workflow, Code2, Database, PanelsTopLeft, AppWindow } from "lucide-react";
 import { getApprovedTechnologyNames, technologyCategories } from "../data/technology";
 
@@ -27,6 +28,7 @@ export default function TechnologyExpertise() {
             );
           })}
         </div>
+        <Link href="/#services" className="text-link engagement-link">Explore our engineering services</Link>
       </div>
     </section>
   );

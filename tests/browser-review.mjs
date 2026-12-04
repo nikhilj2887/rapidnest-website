@@ -75,14 +75,40 @@ try {
   const brokenHeadingWords=await evaluate(`(()=>{const broken=[];for(const heading of document.querySelectorAll('.service-card h3')){const node=heading.firstChild;if(!node||node.nodeType!==Node.TEXT_NODE)continue;for(const match of node.textContent.matchAll(/[^\\s]+/g)){const range=document.createRange();range.setStart(node,match.index);range.setEnd(node,match.index+match[0].length);if(range.getClientRects().length>1)broken.push({heading:heading.textContent,word:match[0]});}}return broken})()`);
   if(brokenHeadingWords.length)throw new Error('Broken service heading words '+width+' '+JSON.stringify(brokenHeadingWords));
   const technology=await evaluate(`({categories:[...document.querySelectorAll('.technology-category h3')].map(e=>e.textContent),tools:[...document.querySelectorAll('.technology-tools li')].map(e=>e.textContent),serviceOptions:[...document.querySelector('select[name=service]').options].slice(1).map(o=>o.value),serviceTitles:[...document.querySelectorAll('.service-card h3')].map(h=>h.textContent),optional:['company','phone','service','budget','timeline'].every(name=>!document.querySelector('.contact-form').elements.namedItem(name).required)})`);
-  if(technology.serviceOptions.join('|')!==technology.serviceTitles.join('|')||technology.categories.length!==6||technology.tools.length!==14||!technology.optional||!technology.tools.includes('Angular')||!technology.tools.includes('AWS')||!technology.tools.includes('Power Apps'))throw new Error('Approved technology and optional fields '+JSON.stringify(technology));
-  const logos=await evaluate(`({clients:document.querySelectorAll('#clients .logo-card').length,partners:document.querySelectorAll('#partnerships .partnership-card').length,clientOrder:document.querySelector('.hero').nextElementSibling?.id,partnerOrder:document.querySelector('#work').nextElementSibling?.id,baselineLinks:[...document.querySelectorAll('#clients a')].filter(a=>a.textContent.includes('Baseline')).length,unapproved:!!document.querySelector('img[src*="ALL.png"]'),fit:[...document.querySelectorAll('.logo-card img, .partnership-logo img')].every(i=>getComputedStyle(i).objectFit==='contain')})`);
-  if(logos.clients!==6||logos.partners!==2||logos.clientOrder!=='clients'||logos.partnerOrder!=='partnerships'||logos.baselineLinks||logos.unapproved||!logos.fit)throw new Error('Approved logo rendering '+JSON.stringify(logos));
+  if(technology.serviceOptions.join('|')!=='software|commerce|crm|automation|integrations|governance|support|other'||technology.categories.length!==6||technology.tools.length!==14||!technology.optional||!technology.tools.includes('Angular')||!technology.tools.includes('AWS')||!technology.tools.includes('Power Apps'))throw new Error('Approved technology and optional fields '+JSON.stringify(technology));
+  const clientCopy=await evaluate(`['.eyebrow','h2','.clients-intro'].map(selector=>document.querySelector('#clients '+selector)?.textContent)`);
+  if(clientCopy.join('|')!=="OUR CLIENTS|Businesses We've Worked With|We work with businesses across industries and geographies to build practical software solutions, streamline operations and support their technology initiatives.") throw new Error('Unexpected client section copy '+JSON.stringify(clientCopy));
+  const logos=await evaluate(`({clients:document.querySelectorAll('#clients .carousel-original .logo-card').length,partners:document.querySelectorAll('#partnerships .partnership-card').length,clientOrder:document.querySelector('.hero').nextElementSibling?.id,portfolioOrder:document.querySelector('#work').nextElementSibling?.id,partnerOrder:document.querySelector('#portfolio').nextElementSibling?.id,pec:!!document.querySelector('#clients .carousel-original a[href="https://peccomponents.com/"]'),duplicate:document.querySelectorAll('#clients .carousel-copy .logo-card').length,baselineLinks:[...document.querySelectorAll('#clients .carousel-original a')].filter(a=>a.textContent.includes('Baseline')).length,unapproved:!!document.querySelector('img[src*="ALL.png"]'),fit:[...document.querySelectorAll('.logo-card img, .partnership-logo img')].every(i=>getComputedStyle(i).objectFit==='contain')})`);
+  if(logos.clients!==7||logos.duplicate!==7||!logos.pec||logos.portfolioOrder!=='portfolio'||logos.partners!==2||logos.clientOrder!=='clients'||logos.partnerOrder!=='partnerships'||logos.baselineLinks||logos.unapproved||!logos.fit)throw new Error('Approved logo rendering '+JSON.stringify(logos));
   const partnership=await evaluate(`(()=>{const cards=[...document.querySelectorAll('.partnership-card')];return {heights:cards.map(c=>c.getBoundingClientRect().height),lefts:cards.map(c=>c.getBoundingClientRect().left),tops:cards.map(c=>c.getBoundingClientRect().top),links:cards.map(c=>{const a=c.querySelector('a');return {url:a.href,rel:a.rel,target:a.target,height:a.getBoundingClientRect().height}}),count:document.querySelectorAll('#partnerships').length,badges:cards.map(c=>c.querySelector('.partnership-badge').textContent)}})()`);
   if(partnership.count!==1||Math.abs(partnership.heights[0]-partnership.heights[1])>1||partnership.links[0].url!=='https://wicci.au/'||partnership.links[1].url!=='https://g100.in/'||partnership.links.some(a=>a.target!=='_blank'||!a.rel.includes('noopener')||!a.rel.includes('noreferrer')||a.height<44)||partnership.badges.some(b=>b!=='Professional connection'))throw new Error('Partnership cards '+JSON.stringify(partnership));
   if(width<=600 ? partnership.lefts[0]!==partnership.lefts[1] : Math.abs(partnership.tops[0]-partnership.tops[1])>1)throw new Error('Partnership card layout');
   if(layout.scrollWidth>width)throw new Error('Overflow '+JSON.stringify(layout));
   if(layout.brokenImages.length)throw new Error('Broken images '+JSON.stringify(layout));
+  const portfolio = await evaluate(`(() => {
+    const filters = [...document.querySelectorAll('.portfolio-filters button')];
+    const columns = getComputedStyle(document.querySelector('.portfolio-grid')).gridTemplateColumns.split(' ').length;
+    return {columns, labels:filters.map(button=>button.textContent), cards:document.querySelectorAll('.portfolio-card:not([hidden])').length};
+  })()`);
+  if(portfolio.columns!==(width<=600?1:width<=1024?2:3)||portfolio.cards!==6||portfolio.labels.join('|')!=='All|Compliance|E-Commerce|Operations|Enterprise CRM') throw new Error('Portfolio layout '+JSON.stringify(portfolio));
+  if([390,1440].includes(width)){
+    await evaluate("document.querySelector('#portfolio').scrollIntoView({behavior:'instant'})");
+    await new Promise(resolve=>setTimeout(resolve,650));
+    await capture(`${out}/portfolio-${width}.png`);
+    if(width===390){
+      await evaluate("window.scrollBy({top:575,behavior:'instant'})");
+      await new Promise(resolve=>setTimeout(resolve,450));
+      await capture(`${out}/portfolio-mobile-cards.png`);
+    }
+    for (const [index, expected] of [6,1,3,1,1,6].entries()) {
+      const button = index % 5;
+      await evaluate(`document.querySelectorAll('.portfolio-filters button')[${button}].click()`);
+      await new Promise(resolve=>setTimeout(resolve,80));
+      const state = await evaluate(`({count:document.querySelectorAll('.portfolio-card:not([hidden])').length, selected:[...document.querySelectorAll('.portfolio-filters button')].findIndex(b=>b.getAttribute('aria-pressed')==='true')})`);
+      if(state.count!==expected||state.selected!==button) throw new Error('Portfolio filter '+JSON.stringify(state));
+    }
+    await evaluate("window.scrollTo({top:0,behavior:'instant'})");
+  }
   await capture(`${out}/home-${width}.png`,true);
   await capture(`${out}/viewport-${width}.png`);
   const header=await evaluate(`(()=>{document.documentElement.style.scrollBehavior='auto';window.scrollTo(0,850);const h=document.querySelector('.site-header');const r=h.getBoundingClientRect();return {top:r.top,bottom:r.bottom,background:getComputedStyle(h).backgroundColor,zIndex:getComputedStyle(h).zIndex};})()`);
@@ -94,7 +120,7 @@ try {
    await new Promise(r=>setTimeout(r,250));
    if(!await evaluate(`document.querySelector('.menu-toggle').getAttribute('aria-expanded')==='false'`))throw new Error('Menu not closed');
    const target=await evaluate(`document.querySelector('#services').getBoundingClientRect().top`);
-   if(target<72)throw new Error('Anchor hidden '+target);
+   if(target<header.bottom+10)throw new Error('Anchor hidden '+target);
    if(!await evaluate(`document.querySelector('header a[href="/#services"]').getAttribute('aria-current')==='location'`))throw new Error('Anchor active indicator');
    await evaluate(`document.querySelector('.menu-toggle').focus();document.querySelector('.menu-toggle').click()`);
    await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
@@ -125,6 +151,21 @@ try {
   const work=await evaluate(`({overflow:document.documentElement.scrollWidth>innerWidth,h1:document.querySelectorAll('main h1').length,active:document.querySelector('header a[href="/work"]').getAttribute('aria-current')})`);
   if(work.overflow||work.h1!==1||work.active!=='page')throw new Error('Work page '+width);
   if(width===1440)await scanAccessibility('work');
+  if([390,1440].includes(width)){
+    await evaluate("document.querySelector('.portfolio-filters button:last-child').click()");
+    await new Promise(resolve=>setTimeout(resolve,120));
+    await evaluate("document.querySelector('.portfolio-card:not([hidden]) a').click()");
+    for(let attempt=0;attempt<80;attempt++){
+      if(await evaluate("location.pathname==='/work/multi-business-crm' && !!document.querySelector('.study-scope')"))break;
+      await new Promise(resolve=>setTimeout(resolve,100));
+    }
+    if(!await evaluate("location.pathname==='/work/multi-business-crm' && !!document.querySelector('.study-scope')")) throw new Error('Portfolio detail navigation failed');
+    await new Promise(resolve=>setTimeout(resolve,450));
+    const detail=await evaluate(`({overflow:document.documentElement.scrollWidth>innerWidth, planned:document.querySelector('.study-scope h2').textContent, breadcrumb:!!document.querySelector('nav[aria-label="Breadcrumb"]'),status:document.querySelector('.study-meta [data-status]').textContent})`);
+    if(detail.overflow||detail.planned!=='Confirmed scope'||!detail.breadcrumb||detail.status!=='Under Development') throw new Error('Australian case study '+JSON.stringify(detail));
+    await capture(`${out}/case-study-${width}.png`);
+    await scanAccessibility('case-study-'+width);
+  }
   console.log('PASS all seven service pages and Our Work at '+width+'px');
  }
  await send('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
@@ -158,14 +199,14 @@ try {
   const {outcome,withOptional}=scenario;
   await navigate(baseUrl+'/');
   await evaluate(`Object.defineProperty(navigator,'webdriver',{get:()=>false,configurable:true});localStorage.removeItem('rapidnest-contact');window.__mockCalls=[];const originalFetch=window.fetch;window.fetch=(input,init)=>{if(String(input).includes('api.emailjs.com')){window.__mockCalls.push(JSON.parse(init.body));return new Promise(resolve=>setTimeout(()=>resolve(new Response(${JSON.stringify(outcome)}==='success'?'OK':'Mock provider failure',{status:${JSON.stringify(outcome)}==='success'?200:500})),600));}return originalFetch(input,init)};`);
-  await evaluate(`(()=>{const values={name:'Browser review',email:'review@example.org',company:${withOptional?"'Example'":"''"},phone:${withOptional?"'123'":"''"},service:${withOptional?"'GDPR & Data Retention Solutions'":"''"},budget:${withOptional?"'Test only'":"''"},timeline:${withOptional?"'Test only'":"''"},message:'Mocked request; no live email'};const f=document.querySelector('.contact-form');for(const [key,value]of Object.entries(values)){const input=f.elements.namedItem(key);const setter=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input),'value').set;setter.call(input,value);input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));}f.requestSubmit();f.requestSubmit()})()`);
+  await evaluate(`(()=>{const values={name:'Browser review',email:'review@example.org',company:${withOptional?"'Example'":"''"},phone:${withOptional?"'123'":"''"},service:${withOptional?"'governance'":"''"},budget:${withOptional?"'Test only'":"''"},timeline:${withOptional?"'Test only'":"''"},message:'Mocked request; no live email'};const f=document.querySelector('.contact-form');for(const [key,value]of Object.entries(values)){const input=f.elements.namedItem(key);const setter=Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input),'value').set;setter.call(input,value);input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));}f.requestSubmit();f.requestSubmit()})()`);
   await new Promise(r=>setTimeout(r,100));
   const loading=await evaluate(`document.querySelector('.contact-form').getAttribute('aria-busy')==='true' && document.querySelector('.contact-form button[type="submit"]').disabled`);
   for(let attempt=0;attempt<100;attempt++){
    if(await evaluate(`document.querySelector('.contact-form').getAttribute('aria-busy')!=='true'`))break;
    await new Promise(r=>setTimeout(r,100));
   }
-  const state=await evaluate(`({calls:window.__mockCalls.length,keys:window.__mockCalls[0]?Object.keys(window.__mockCalls[0].template_params).sort():[],status:document.querySelector('[role="status"]').textContent,error:document.querySelector('[role="alert"]')?.textContent||'',retained:document.querySelector('#name').value,message:window.__mockCalls[0]?.template_params.message})`);
+  const state=await evaluate(`({calls:window.__mockCalls.length,keys:window.__mockCalls[0]?Object.keys(window.__mockCalls[0].template_params).sort():[],status:document.querySelector('.contact-form [role="status"]').textContent,error:document.querySelector('.contact-form [role="alert"]')?.textContent||'',retained:document.querySelector('#name').value,message:window.__mockCalls[0]?.template_params.message})`);
   if(!loading||state.calls!==1||state.keys.join(',')!=='email,message,name'||(outcome==='success'?!state.status.includes('Your message was sent'):!state.error.includes('couldn’t send')||state.retained!=='Browser review'))throw new Error('Mock contact '+outcome+' '+JSON.stringify(state));
   if(!withOptional&&state.message!=='Mocked request; no live email')throw new Error('Empty optional fields changed the payload');
   mockedContact.push({outcome,withOptional,loading,...state});

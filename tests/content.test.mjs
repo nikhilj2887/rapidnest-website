@@ -9,7 +9,8 @@ function load(file) {
   return sandboxModule.exports;
 }
 const { services } = load('app/data/services.ts');
-const { getApprovedCaseStudies } = load('app/data/case-studies.ts');
+const { getApprovedCaseStudies, getPortfolioStats } = load('app/data/case-studies.ts');
+const { studyDetails } = load('app/data/case-study-details.ts');
 const { relationships, getApprovedRelationships } = load('app/data/relationships.ts');
 const { technologyCategories, technologyInventory, getApprovedTechnologyNames } = load('app/data/technology.ts');
 test('seven complete services have unique URL-safe slugs', () => {
@@ -27,13 +28,40 @@ test('GDPR capability includes all nine governance areas', () => {
   assert.ok(s.capabilities.includes('Validation Jobs and Approval Workflows'));
 });
 test('publication gate excludes pending and declined studies across every status', () => {
-  const fixture = ['approved', 'pending', 'declined'].flatMap(publicationApproval => ['in-progress', 'completed'].map(deliveryStatus => ({ publicationApproval, deliveryStatus })));
-  assert.equal(getApprovedCaseStudies(fixture).length, 2);
+  const fixture = ['approved', 'pending', 'declined'].flatMap(publicationApproval => ['in-progress', 'completed', 'maintenance'].map(deliveryStatus => ({ publicationApproval, deliveryStatus })));
+  assert.equal(getApprovedCaseStudies(fixture).length, 3);
   assert.ok(getApprovedCaseStudies(fixture).every(s => s.publicationApproval === 'approved'));
-  assert.deepEqual(getApprovedCaseStudies(), []);
+  const studies = getApprovedCaseStudies();
+  assert.equal(studies.length, 6);
+  assert.equal(new Set(studies.map(study => study.slug)).size, 6);
+  assert.ok(studies.every(study => study.relatedServices.every(slug => services.some(service => service.slug === slug))));
+  assert.deepEqual(getPortfolioStats(studies).figures.map(([value]) => value), [6, 4, 5, 3]);
+  assert.equal(studies.find(study => study.country === 'Australia').deliveryStatus, 'in-progress');
+});
+test('published case studies have complete detail copy and the approved workflow sequence', () => {
+  const workflows = {
+    'gdpr-data-retention-management': ['Retention Policy', 'Data Validation', 'Automated Deletion', 'Audit', 'Reporting'],
+    'spiritual-retail-digital-commerce': ['Catalogue', 'Cart', 'Payment', 'Order', 'Delivery'],
+    'bakery-custom-cake-commerce': ['Product Selection', 'Customisation', 'Payment', 'Scheduling', 'Delivery'],
+    'resort-hospitality-management': ['Availability', 'Booking', 'Check-in', 'Guest Services', 'Billing'],
+    'b2b-electronic-components-bulk-ordering': ['Product Search', 'Selection', 'Bulk Requirement', 'RFQ'],
+    'multi-business-crm': ['Lead', 'Customer', 'Job Scheduling', 'Field Execution', 'Finance'],
+  };
+  const studies = getApprovedCaseStudies();
+  assert.deepEqual(Object.keys(studyDetails).sort(), studies.map(study => study.slug).sort());
+  for (const study of studies) {
+    const detail = studyDetails[study.slug];
+    const steps = detail.workflow.map(([label]) => label);
+    assert.deepEqual(steps, workflows[study.slug]);
+    assert.equal(detail.featureIcons.length, study.features.length);
+    assert.ok(detail.benefits.length >= 3 && detail.benefits.length <= 4);
+    const words = [detail.overview, detail.challenge, detail.solution, detail.workflowCaption, ...steps,
+      ...study.features, ...detail.benefits.flat()].join(' ').trim().split(/\s+/).length;
+    assert.ok(words >= 250 && words <= 350, `${study.slug}: ${words} words`);
+  }
 });
 test('relationships are preserved for review and no placeholder URL is published', () => {
-  assert.equal(relationships.length, 8);
+  assert.equal(relationships.length, 9);
   assert.equal(relationships.filter(r => r.kind === 'partner').length, 2);
   assert.equal(relationships.find(r => r.name === 'Baseline Retention Solution').url, null);
   for (const r of relationships) {
@@ -44,6 +72,7 @@ test('relationships are preserved for review and no placeholder URL is published
     if (r.url) assert.equal(new URL(r.url).protocol, 'https:');
   }
 });
+const enquiryCategories = load('app/data/enquiry.ts');
 function contactHarness(send) {
   const updates = [];
   const events = [];
@@ -53,7 +82,9 @@ function contactHarness(send) {
   const sandboxModule = { exports: {} };
   const jsx = (type, props) => ({ type, props });
   const dependencies = {
-    react: { useState: () => ['idle', value => updates.push(value)], useRef: value => ({ current: value }) },
+    '../data/enquiry': enquiryCategories,
+    './analytics': { trackConversion: (...args) => events.push(args) },
+    react: { useEffect: () => {}, useState: () => ['idle', value => updates.push(value)], useRef: value => ({ current: value }) },
     'react/jsx-runtime': { jsx, jsxs: jsx },
     '@emailjs/browser': { default: { send } }
   };
@@ -68,7 +99,7 @@ function contactHarness(send) {
   return { submit: form.props.onSubmit, updates, events, form };
 }
 function inquiry(overrides = {}) {
-  const values = { name: 'Example', email: 'example@example.org', message: 'A project brief', company: 'Example Co', service: 'GDPR & Data Retention Solutions', ...overrides };
+  const values = { name: 'Example', email: 'example@example.org', message: 'A project brief', company: 'Example Co', service: 'governance', ...overrides };
   let reset = false;
   const fakeForm = { reportValidity: () => true, reset: () => { reset = true; } };
   global.FormData = class { get(key) { return values[key] ?? ''; } };
@@ -83,19 +114,19 @@ test('contact preserves EmailJS contract, appends optional details and sends a P
   assert.equal(calls[0][0], 'service_s6mwk07');
   assert.equal(calls[0][1], 'template_274iknk');
   assert.deepEqual(Object.keys(calls[0][2]).sort(), ['email', 'message', 'name']);
-  assert.match(calls[0][2].message, /GDPR & Data Retention Solutions/);
+  assert.match(calls[0][2].message, /Data Governance & Compliance/);
   assert.equal(calls[0][3].limitRate.throttle, 30000);
   assert.deepEqual(h.updates, ['sending', 'success']);
   assert.equal(h.events.length, 1);
   assert.ok(!JSON.stringify(h.events).includes('example@example.org'));
   assert.ok(i.wasReset());
 });
-test('contact failure preserves form and avoids conversion events', async () => {
+test('contact failure preserves form and reports a non-personal outcome', async () => {
   const h = contactHarness(async () => { throw new Error('provider unavailable'); });
   const i = inquiry();
   await h.submit(i.event);
   assert.deepEqual(h.updates, ['sending', 'error']);
-  assert.equal(h.events.length, 0);
+  assert.deepEqual(h.events, [['form_submission_failure', 'governance']]);
   assert.equal(i.wasReset(), false);
 });
 test('honeypot and blank required fields prevent provider calls', async () => {
@@ -107,10 +138,13 @@ test('honeypot and blank required fields prevent provider calls', async () => {
 });
 test('concurrent and rapid repeat inquiries do not duplicate provider requests', async () => {
   let finish, calls = 0;
-  const h = contactHarness(() => { calls++; return new Promise(resolve => { finish = resolve; }); });
+  let signalProviderStarted;
+  const providerStarted = new Promise(resolve => { signalProviderStarted = resolve; });
+  const h = contactHarness(() => { calls++; signalProviderStarted(); return new Promise(resolve => { finish = resolve; }); });
   const i = inquiry();
   const pending = h.submit(i.event);
   await h.submit(i.event);
+  await providerStarted;
   assert.equal(calls, 1);
   finish();
   await pending;
@@ -125,7 +159,7 @@ test('client and partner eligibility requires both evidence and publication appr
     const eligible = getApprovedRelationships(kind, fixture);
     assert.equal(eligible.length, 1);
     assert.ok(eligible.every(record => record.kind === kind && record.verification === 'verified' && record.publicationApproved));
-    assert.equal(getApprovedRelationships(kind).length, kind === 'client' ? 6 : 2);
+    assert.equal(getApprovedRelationships(kind).length, kind === 'client' ? 7 : 2);
   }
 });
 
@@ -185,5 +219,5 @@ test('the form requires only name, email and project details', () => {
   assert.ok(['company','phone','service','budget','timeline'].every(name=>fields.some(field=>field.props.name===name&&!field.props.required)));
   const select=fields.find(field=>field.props.name==='service');
   const options=[select.props.children].flat(Infinity).filter(node=>node?.type==='option');
-  assert.deepEqual(options.map(option=>option.props.value),['',...services.map(service=>service.title)]);
+  assert.deepEqual(options.map(option=>option.props.value),['',...Object.keys(enquiryCategories.categories)]);
 });

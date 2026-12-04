@@ -4,7 +4,7 @@ import InterfacePreview from "./InterfacePreview";
 
 export default function Hero() {
   return (
-    <section className="hero hero-connected">
+    <section className="hero hero-connected" data-motion-region>
       <div className="hero-grid-texture" aria-hidden="true" />
       <div className="container hero-grid">
         <div className="hero-copy">
@@ -12,8 +12,8 @@ export default function Hero() {
           <h1><span className="hero-phrase">Engineering<br className="desktop-break" /> Digital Solutions.</span>{" "}<span className="hero-phrase">Accelerating<br className="desktop-break" /> Business Growth.</span></h1>
           <p className="lead">From custom software and AI automation to CRM, cloud modernization, and data governance, RapidNest builds technology solutions around real business needs.</p>
           <div className="actions">
-            <Link href="/work" className="button primary">Explore Solutions <ArrowUpRight size={17} /></Link>
-            <Link href="/#contact" className="button secondary">Discuss Your Project</Link>
+            <Link href="/work" prefetch={false} className="button primary">Explore Solutions <ArrowUpRight size={17} /></Link>
+            <Link href="/#contact" prefetch={false} className="button secondary">Discuss Your Project</Link>
           </div>
           <div className="hero-principles"><span><Check size={13} />Clear requirements</span><span><Check size={13} />Reviewable releases</span></div>
         </div>

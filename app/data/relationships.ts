@@ -64,6 +64,15 @@ export const relationships: Relationship[] = [
         "kind": "client"
     },
     {
+        "name": "PEC Components",
+        "url": "https://peccomponents.com/",
+        "logo": "/clients/pec-components.png",
+        "verification": "verified",
+        "publicationApproved": true,
+        "publicationEvidence": "Owner confirmed publication in the portfolio brief. Official header logo https://peccomponents.com/assets/images/peclogo.png",
+        "kind": "client"
+    },
+    {
         "name": "WICCI",
         "url": "https://wicci.au/",
         "logo": "/partners/wicci.png",

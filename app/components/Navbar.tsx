@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Menu, X } from "lucide-react";
 
-const links = [["/#services", "Services"], ["/work", "Our work"], ["/#why-us", "Approach"], ["/#about", "Company"], ["/#contact", "Discuss Your Project"]];
+const links = [["/#services", "Services"], ["/work", "Our Work"], ["/#why-us", "Approach"], ["/#about", "Company"], ["/#contact", "Discuss Your Project"]];
 function subscribeHash(onChange: () => void) {
   window.addEventListener("hashchange", onChange);
   window.addEventListener("popstate", onChange);
@@ -45,8 +45,8 @@ export default function Navbar() {
   }, [open]);
 
   return <header className="site-header"><nav ref={navigation} className="container nav" aria-label="Main navigation">
-    <Link href="/" className="brand" onClick={() => { setOpen(false); setClickedHash(""); }}><Image src="/Rapidnest.png" alt="" width={42} height={42} /><span>RapidNest<small>SOFTWARE SOLUTIONS</small></span></Link>
+    <Link href="/" prefetch={pathname === "/" ? false : undefined} className="brand" onClick={() => { setOpen(false); setClickedHash(""); }}><Image src="/Rapidnest.png" alt="" width={60} height={60} /><span>RapidNest<small>SOFTWARE SOLUTIONS</small></span></Link>
     <button ref={menuButton} type="button" className="menu-toggle" aria-expanded={open} aria-controls="nav-links" aria-label={open ? "Close navigation" : "Open navigation"} onClick={() => setOpen(value => !value)}>{open ? <X size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}</button>
-    <div id="nav-links" className={`nav-links ${open ? "is-open" : ""}`}>{links.map(([href, label]) => <Link key={href} href={href} aria-current={current === href ? (href === "/work" ? "page" : "location") : undefined} onClick={() => { setOpen(false); setClickedHash(href.includes("#") ? href.slice(1) : ""); }}>{label}</Link>)}</div>
+    <div id="nav-links" className={`nav-links ${open ? "is-open" : ""}`}>{links.map(([href, label]) => <Link key={href} href={href} prefetch={pathname === "/" ? false : undefined} aria-current={current === href ? (href === "/work" ? "page" : "location") : undefined} onClick={() => { setOpen(false); setClickedHash(href.includes("#") ? href.slice(1) : ""); }}>{label}</Link>)}</div>
   </nav></header>;
 }
