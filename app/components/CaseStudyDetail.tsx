@@ -1,4 +1,5 @@
-﻿import type { CSSProperties } from "react";
+import { enquiryHref } from "../data/enquiry";
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import {
   Archive, ArrowUpRight, BarChart3, Building2, CakeSlice, CalendarDays, Check, ClipboardList,
@@ -112,7 +113,7 @@ export default function CaseStudyDetail({ study }: { study: CaseStudy }) {
           </section>
           <section className="study-enquiry">
             <h2>{detail?.enquiry ?? "Facing a similar challenge?"}</h2>
-            <Link className="button primary" href="/#contact">Discuss your project <ArrowUpRight size={16} aria-hidden="true" /></Link>
+            <Link className="button primary" href={enquiryHref(study.slug)} data-enquiry-source="case-study">Discuss your project <ArrowUpRight size={16} aria-hidden="true" /></Link>
           </section>
         </div>
       </div>

@@ -12,22 +12,40 @@ export default function MotionEnhancements() {
     const elements = Array.from(document.querySelectorAll<HTMLElement>(
       ".section-heading, .portfolio-card, .service-card, .solution-card, .value-row, .process > li, .technology-category, .founder-portrait, .founder-copy, #about .two > div, #contact .two > div, .contact-form, .partnership-card, .detail-hero h1"
     ));
-    let observer: IntersectionObserver | undefined;
     const regions = document.querySelectorAll<HTMLElement>("[data-motion-region]");
+    const revealed = new Set<HTMLElement>();
+    const groups = new Map<Element, number>();
+    const stagger = new Map<HTMLElement, number>();
+    let observer: IntersectionObserver | undefined;
+
+    for (const element of elements) {
+      const parent = element.parentElement;
+      if (!parent) continue;
+      const index = groups.get(parent) ?? 0;
+      stagger.set(element, index % 3);
+      groups.set(parent, index + 1);
+    }
+
+    const regionObserver = new IntersectionObserver(entries => {
+      for (const { target, isIntersecting } of entries) {
+        const region = target as HTMLElement;
+        if (isIntersecting || region.dataset.motionVisible === "true") {
+          // Keep existing timelines paused offscreen. Unvisited regions render their static fallback.
+          region.dataset.motionVisible = String(isIntersecting);
+        }
+      }
+    });
+
     const clear = () => {
       observer?.disconnect();
       regionObserver.disconnect();
       regions.forEach(region => delete region.dataset.motionVisible);
-      elements.forEach(element => {
+      revealed.forEach(element => {
         element.classList.remove("reveal-enter");
         element.style.removeProperty("--reveal-delay");
       });
+      revealed.clear();
     };
-    const regionObserver = new IntersectionObserver(entries => {
-      entries.forEach(({ target, isIntersecting }) => {
-        (target as HTMLElement).dataset.motionVisible = String(isIntersecting);
-      });
-    });
 
     const start = () => {
       clear();
@@ -37,20 +55,14 @@ export default function MotionEnhancements() {
         entries.forEach(entry => {
           if (!entry.isIntersecting) return;
           const element = entry.target as HTMLElement;
+          const delay = stagger.get(element) ?? 0;
+          if (delay) element.style.setProperty("--reveal-delay", `calc(${delay} * var(--motion-stagger))`);
           element.classList.add("reveal-enter");
+          revealed.add(element);
           observer?.unobserve(element);
         });
       }, { threshold: 0.08 });
-      const groups = new Map<Element, number>();
-      elements.forEach(element => {
-        const parent = element.parentElement;
-        if (parent) {
-          const index = groups.get(parent) ?? 0;
-          element.style.setProperty("--reveal-delay", `calc(${index % 3} * var(--motion-stagger))`);
-          groups.set(parent, index + 1);
-        }
-        observer?.observe(element);
-      });
+      elements.forEach(element => observer?.observe(element));
     };
     start();
     preference.addEventListener("change", start);

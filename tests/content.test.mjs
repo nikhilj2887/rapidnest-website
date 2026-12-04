@@ -72,6 +72,7 @@ test('relationships are preserved for review and no placeholder URL is published
     if (r.url) assert.equal(new URL(r.url).protocol, 'https:');
   }
 });
+const enquiryCategories = load('app/data/enquiry.ts');
 function contactHarness(send) {
   const updates = [];
   const events = [];
@@ -81,7 +82,9 @@ function contactHarness(send) {
   const sandboxModule = { exports: {} };
   const jsx = (type, props) => ({ type, props });
   const dependencies = {
-    react: { useState: () => ['idle', value => updates.push(value)], useRef: value => ({ current: value }) },
+    '../data/enquiry': enquiryCategories,
+    './analytics': { trackConversion: (...args) => events.push(args) },
+    react: { useEffect: () => {}, useState: () => ['idle', value => updates.push(value)], useRef: value => ({ current: value }) },
     'react/jsx-runtime': { jsx, jsxs: jsx },
     '@emailjs/browser': { default: { send } }
   };
@@ -96,7 +99,7 @@ function contactHarness(send) {
   return { submit: form.props.onSubmit, updates, events, form };
 }
 function inquiry(overrides = {}) {
-  const values = { name: 'Example', email: 'example@example.org', message: 'A project brief', company: 'Example Co', service: 'GDPR & Data Retention Solutions', ...overrides };
+  const values = { name: 'Example', email: 'example@example.org', message: 'A project brief', company: 'Example Co', service: 'governance', ...overrides };
   let reset = false;
   const fakeForm = { reportValidity: () => true, reset: () => { reset = true; } };
   global.FormData = class { get(key) { return values[key] ?? ''; } };
@@ -111,19 +114,19 @@ test('contact preserves EmailJS contract, appends optional details and sends a P
   assert.equal(calls[0][0], 'service_s6mwk07');
   assert.equal(calls[0][1], 'template_274iknk');
   assert.deepEqual(Object.keys(calls[0][2]).sort(), ['email', 'message', 'name']);
-  assert.match(calls[0][2].message, /GDPR & Data Retention Solutions/);
+  assert.match(calls[0][2].message, /Data Governance & Compliance/);
   assert.equal(calls[0][3].limitRate.throttle, 30000);
   assert.deepEqual(h.updates, ['sending', 'success']);
   assert.equal(h.events.length, 1);
   assert.ok(!JSON.stringify(h.events).includes('example@example.org'));
   assert.ok(i.wasReset());
 });
-test('contact failure preserves form and avoids conversion events', async () => {
+test('contact failure preserves form and reports a non-personal outcome', async () => {
   const h = contactHarness(async () => { throw new Error('provider unavailable'); });
   const i = inquiry();
   await h.submit(i.event);
   assert.deepEqual(h.updates, ['sending', 'error']);
-  assert.equal(h.events.length, 0);
+  assert.deepEqual(h.events, [['form_submission_failure', 'governance']]);
   assert.equal(i.wasReset(), false);
 });
 test('honeypot and blank required fields prevent provider calls', async () => {
@@ -135,10 +138,13 @@ test('honeypot and blank required fields prevent provider calls', async () => {
 });
 test('concurrent and rapid repeat inquiries do not duplicate provider requests', async () => {
   let finish, calls = 0;
-  const h = contactHarness(() => { calls++; return new Promise(resolve => { finish = resolve; }); });
+  let signalProviderStarted;
+  const providerStarted = new Promise(resolve => { signalProviderStarted = resolve; });
+  const h = contactHarness(() => { calls++; signalProviderStarted(); return new Promise(resolve => { finish = resolve; }); });
   const i = inquiry();
   const pending = h.submit(i.event);
   await h.submit(i.event);
+  await providerStarted;
   assert.equal(calls, 1);
   finish();
   await pending;
@@ -213,5 +219,5 @@ test('the form requires only name, email and project details', () => {
   assert.ok(['company','phone','service','budget','timeline'].every(name=>fields.some(field=>field.props.name===name&&!field.props.required)));
   const select=fields.find(field=>field.props.name==='service');
   const options=[select.props.children].flat(Infinity).filter(node=>node?.type==='option');
-  assert.deepEqual(options.map(option=>option.props.value),['',...services.map(service=>service.title)]);
+  assert.deepEqual(options.map(option=>option.props.value),['',...Object.keys(enquiryCategories.categories)]);
 });

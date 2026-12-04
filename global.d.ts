@@ -1,2 +1,8 @@
-declare global { interface Window { gtag?: (command: "event", name: string, parameters: Record<string, string | number | boolean>) => void; } }
+﻿declare global {
+  interface Window {
+    gtag?: (...args: unknown[]) => void;
+    dataLayer?: IArguments[];
+    "ga-disable-G-HX5DG2E97J"?: boolean;
+  }
+}
 export {};

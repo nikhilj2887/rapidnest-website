@@ -11,7 +11,7 @@ export default function Clients() {
       <div className="container">
         <p className="eyebrow">OUR CLIENTS</p>
         <h2>Businesses We&apos;ve Worked With</h2>
-        <p className="clients-intro">RapidNest Software Solutions works with businesses across industries to build practical software solutions, improve operational processes, and support their technology initiatives.</p>
+        <p className="clients-intro">We work with businesses across industries and geographies to build practical software solutions, streamline operations and support their technology initiatives.</p>
         <div className="logo-viewport" role="region" aria-label="Customer logos" tabIndex={0}>
           <div className="logo-track">
             {[false, true].map(copy => (

@@ -31,7 +31,7 @@ export default function FounderSection() {
           </ul>
           <div className="founder-qualifications"><h3>Professional Qualifications</h3><ul><li>PRINCE2 Practitioner</li><li>Certified ScrumMaster (CSM)</li><li>Senior Management Programme — Indian Institute of Management Visakhapatnam</li></ul></div>
           <blockquote className="founder-quote"><p>“Understand the business first. Build with purpose. Deliver with accountability.”</p><footer>— Nikhil Jogiparthy</footer></blockquote>
-          <div className="founder-actions"><Link href="/#contact" className="button primary">Discuss Your Project <ArrowUpRight size={16} aria-hidden="true" /></Link><a href="https://www.linkedin.com/in/nikhil-jogiparthy/" target="_blank" rel="noopener noreferrer" className="text-link">Connect on LinkedIn <ArrowUpRight size={16} aria-hidden="true" /><span className="sr-only"> (opens in a new tab)</span></a></div>
+          <div className="founder-actions"><Link href="/#methodology" className="text-link">See our delivery methodology</Link><Link href="/#contact" className="button primary">Discuss Your Project <ArrowUpRight size={16} aria-hidden="true" /></Link><a href="https://www.linkedin.com/in/nikhil-jogiparthy/" target="_blank" rel="noopener noreferrer" className="text-link">Connect on LinkedIn <ArrowUpRight size={16} aria-hidden="true" /><span className="sr-only"> (opens in a new tab)</span></a></div>
         </div>
       </div>
     </section>

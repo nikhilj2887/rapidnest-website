@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Image from "next/image";
 import { ExternalLink } from "lucide-react";
 import { getApprovedRelationships } from "../data/relationships";
@@ -17,6 +18,7 @@ export default function Partnerships() {
         <p className="eyebrow">BUSINESS NETWORKS & PROFESSIONAL COMMUNITIES</p>
         <h2 id="partnerships-heading">Our Global Partnerships</h2>
         <p className="partnerships-intro">RapidNest Software Solutions collaborates with international business networks and professional communities to support innovation, technology adoption, and meaningful business connections.</p>
+        <Link href="/#clients" className="text-link engagement-link">View client relationships</Link>
         <div className="partnership-grid">
           {partners.map(partner => {
             const profile = profiles[partner.name];

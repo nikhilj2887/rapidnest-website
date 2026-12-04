@@ -9,7 +9,7 @@ const {services} = sandbox.exports;
 const caseModule = {exports:{}};
 new Function('exports', ts.transpileModule(fs.readFileSync('app/data/case-studies.ts', 'utf8'), {compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText)(caseModule.exports);
 const approved = caseModule.exports.getApprovedCaseStudies();
-const routes = ['/', '/work', ...services.map(s=>`/services/${s.slug}`), ...approved.map(study=>`/work/${study.slug}`)];
+const routes = ['/', '/work', '/privacy', ...services.map(s=>`/services/${s.slug}`), ...approved.map(study=>`/work/${study.slug}`)];
 const pageMetadata=[];
 for (const route of routes) {
   const response = await fetch(base+route);
@@ -41,7 +41,7 @@ for (const route of routes) {
     assert.ok(!html.includes('publication permissions are confirmed'));
     assert.ok(html.includes('Concept interface'));
     assert.ok(!html.includes('orbit-one'));
-    assert.ok(html.includes('google-analytics') && html.includes('G-HX5DG2E97J'));
+    assert.ok(html.includes('Allow analytics') && !html.includes('googletagmanager.com/gtag/js'));
   }
   if(route.startsWith('/services/')) {
     assert.ok(html.includes('Problems this service addresses'));
@@ -68,7 +68,17 @@ for(const route of ['/services/not-a-service','/work/unapproved-story']) {
 const sitemap = await (await fetch(base+'/sitemap.xml')).text();
 for(const route of routes) assert.ok(sitemap.includes(`https://www.therapidnest.com${route}`));
 assert.ok(!sitemap.includes('/work/unapproved-story'));
-assert.ok((await (await fetch(base+'/robots.txt')).text()).includes('https://www.therapidnest.com/sitemap.xml'));
+const robots = await (await fetch(base+'/robots.txt')).text();
+const headers = (await fetch(base)).headers;
+assert.ok(headers.get('content-security-policy')?.includes("frame-ancestors 'none'"));
+assert.equal(headers.get('x-content-type-options'), 'nosniff');
+if (process.env.TEST_INDEXABLE === 'true') {
+  assert.ok(robots.includes('https://www.therapidnest.com/sitemap.xml'));
+  assert.equal(headers.get('x-robots-tag'), null);
+} else {
+  assert.ok(robots.includes('Disallow: /'));
+  assert.equal(headers.get('x-robots-tag'), 'noindex, nofollow');
+}
 console.log('PASS sitemap and robots');
 for (const url of ['/Rapidnest.png','/founder.png','/clients/pec-components.png','/_next/image?url=%2FRapidnest.png&w=96&q=75','/_next/image?url=%2Ffounder.png&w=640&q=75']) {
  const response=await fetch(base+url); assert.equal(response.status,200,url); assert.ok(response.headers.get('content-type').startsWith('image/')); console.log(`PASS asset ${url}`);

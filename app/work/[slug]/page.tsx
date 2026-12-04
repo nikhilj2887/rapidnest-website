@@ -1,3 +1,5 @@
+import StructuredData from "../../components/StructuredData";
+import { breadcrumb, socialImages } from "../../data/site";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import CaseStudyDetail from "../../components/CaseStudyDetail";
@@ -28,11 +30,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title,
     description,
     alternates: { canonical: url },
-    openGraph: { title, description, url },
-    twitter: { card: "summary", title, description },
+    openGraph: { images: socialImages, title, description, url },
+    twitter: { card: "summary", images: ["/Rapidnest.png"], title, description },
   };
 }
 
 export default async function Study({ params }: Props) {
-  return <CaseStudyDetail study={await approvedStudy(params)} />;
+  const study = await approvedStudy(params);
+  return <>
+    <StructuredData data={breadcrumb([{ name: "Home", path: "/" }, { name: "Our work", path: "/work" }, { name: study.projectTitle, path: "/work/" + study.slug }])} />
+    <CaseStudyDetail study={study} />
+  </>;
 }
